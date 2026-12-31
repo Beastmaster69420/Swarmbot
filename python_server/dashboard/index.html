@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SwarmBot Control Dashboard</title>
+
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131c30;
+      --panel2: #18243b;
+      --border: #293852;
+      --text: #e7edf7;
+      --muted: #91a1ba;
+      --green: #35d07f;
+      --red: #ff5d68;
+      --yellow: #f5c451;
+      --blue: #55aaff;
+      --purple: #bd91ff;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      padding: 18px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 25px
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 17px
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-size: 14px
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 5px
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 12px
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red)
+    }
+
+    .dot.online {
+      background: var(--green)
+    }
+
+    button,
+    select,
+    input {
+      font: inherit
+    }
+
+    button {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 13px;
+      background: #263650;
+      color: var(--text);
+      cursor: pointer;
+      font-weight: bold
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.2)
+    }
+
+    button:disabled,
+    select:disabled,
+    input:disabled {
+      opacity: .4;
+      cursor: not-allowed
+    }
+
+    button.danger {
+      background: #7f2634;
+      border-color: #a83c4b
+    }
+
+    button.success {
+      background: #17633f;
+      border-color: #258456
+    }
+
+    button.primary {
+      background: #20548c;
+      border-color: #347cc2
+    }
+
+    button.warning {
+      background: #75551a;
+      border-color: #a47a28
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 9px;
+      background: #0c1527;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px
+    }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px
+    }
+
+    small,
+    .muted {
+      color: var(--muted)
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.15fr) minmax(320px, .85fr);
+      gap: 16px;
+      align-items: start
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 15px;
+      margin-bottom: 15px;
+      min-width: 0
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px
+    }
+
+    .arena-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      background: #080e1b;
+      border-radius: 8px;
+      padding: 10px
+    }
+
+    #arena {
+      display: block;
+      width: min(100%, 520px);
+      height: auto;
+      aspect-ratio: 600/900;
+      background: #101b2c;
+      border: 1px solid #40516c;
+      border-radius: 3px
+    }
+
+    .camera {
+      width: 100%;
+      display: block;
+      background: #080e1b;
+      border-radius: 7px;
+      min-height: 150px;
+      object-fit: contain
+    }
+
+    .camera-status {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px
+    }
+
+    .robot-card,
+    .object-card {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px;
+      min-width: 0
+    }
+
+    .card-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 5px;
+      font-weight: bold;
+      font-size: 13px;
+      margin-bottom: 9px
+    }
+
+    .card-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 5px;
+      font-size: 11px;
+      margin: 6px 0
+    }
+
+    .card-line span:first-child {
+      color: var(--muted)
+    }
+
+    .card-line span:last-child {
+      text-align: right;
+      overflow-wrap: anywhere
+    }
+
+    .good {
+      color: var(--green)
+    }
+
+    .bad {
+      color: var(--red)
+    }
+
+    .warn {
+      color: var(--yellow)
+    }
+
+    .bot-color {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px
+    }
+
+    .control-group {
+      background: var(--panel2);
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-width: 0
+    }
+
+    .control-group.full {
+      grid-column: 1/-1
+    }
+
+    .button-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .button-row button {
+      flex: 1
+    }
+
+    .field {
+      margin-bottom: 12px
+    }
+
+    .field:last-child {
+      margin-bottom: 0
+    }
+
+    .notice {
+      border-left: 3px solid var(--yellow);
+      background: #2a2417;
+      color: #e8d6a7;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.5;
+      border-radius: 4px;
+      margin-top: 10px
+    }
+
+    .danger-notice {
+      border-left-color: var(--red);
+      background: #301921;
+      color: #ffc2c7
+    }
+
+    .telemetry-line {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.7;
+      overflow-wrap: anywhere
+    }
+
+    #disarmResult {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 7px;
+      background: #0c1527;
+      border: 1px solid var(--border);
+      line-height: 1.6
+    }
+
+    #disarmResult.success-result {
+      color: var(--green);
+      border-color: #258456;
+      background: #102b21
+    }
+
+    #disarmResult.warning-result {
+      color: var(--yellow);
+      border-color: #a47a28;
+      background: #2a2417
+    }
+
+    #disarmResult.error-result {
+      color: var(--red);
+      border-color: #a83c4b;
+      background: #301921
+    }
+
+    #eventLog {
+      height: 125px;
+      overflow-y: auto;
+      background: #080e1b;
+      padding: 10px;
+      border-radius: 7px;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.6;
+      color: #b8c8df
+    }
+
+    #arenaDiagnostic {
+      margin-top: 9px;
+      padding: 9px;
+      background: #0c1527;
+      border-radius: 6px;
+      font-size: 11px;
+      line-height: 1.6;
+      color: var(--muted);
+      overflow-wrap: anywhere
+    }
+
+    @media(max-width:950px) {
+      .layout {
+        grid-template-columns: 1fr
+      }
+    }
+
+    @media(max-width:650px) {
+      body {
+        padding: 10px
+      }
+
+      .cards {
+        grid-template-columns: 1fr
+      }
+
+      .controls-grid {
+        grid-template-columns: 1fr
+      }
+
+      .control-group.full {
+        grid-column: auto
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div>
+      <h1>SwarmBot Control Dashboard</h1>
+      <div class="subtitle">Three-robot tracking, mission controls and safety monitoring</div>
+    </div>
+    <div class="status-pill">
+      <span class="dot" id="connectionDot"></span>
+      <span id="connectionText">Connecting...</span>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <div>
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Arena Tracking</h2>
+          <span class="muted" id="arenaStatus">Waiting for camera</span>
+        </div>
+        <div class="arena-wrap">
+          <canvas id="arena" width="600" height="900"></canvas>
+        </div>
+        <div class="telemetry-line" style="margin-top:10px">
+          Arena: 600 × 900 mm | Grid: 50 mm | Objects: 50 × 50 mm
+        </div>
+        <div id="arenaDiagnostic">Waiting for tracking data...</div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Live Camera</h2>
+          <span class="muted" id="cameraStatus">Not started</span>
+        </div>
+        <img class="camera" id="cameraFeed" src="/video_feed" alt="Live camera feed">
+        <div class="camera-status">
+          Camera stream: <span id="cameraStreamStatus">Waiting</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Robot Status</h2>
+          <span class="muted" id="robotCount">0 / 3 visible</span>
+        </div>
+        <div class="cards" id="robotCards">Waiting for robot telemetry...</div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Movable Objects</h2>
+          <span class="muted" id="objectCount">0 / 3 visible</span>
+        </div>
+        <div class="cards" id="objectCards">Waiting for object tracking...</div>
+      </section>
+    </div>
+
+    <div>
+
+      <!-- CONNECTED AUTONOMOUS MISSION CONTROL -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Mission Control</h2>
+          <span id="navigationStatus" class="warn">Checking...</span>
+        </div>
+
+        <div class="controls-grid">
+          <div class="control-group full">
+            <h3>Autonomous Operation</h3>
+
+            <div class="field">
+              <label for="missionBot">Robot</label>
+              <select id="missionBot">
+                <option value="10">Bot 10</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="missionGoal">Physical Goal</label>
+              <select id="missionGoal">
+                <option value="30">Goal 30</option>
+                <option value="31">Goal 31</option>
+                <option value="32" selected>Goal 32</option>
+                <option value="33">Goal 33</option>
+                <option value="34">Goal 34</option>
+                <option value="35">Goal 35</option>
+                <option value="36">Goal 36</option>
+                <option value="37">Goal 37</option>
+                <option value="38">Goal 38</option>
+                <option value="39">Goal 39</option>
+              </select>
+            </div>
+
+            <div class="button-row">
+              <button class="success" id="startMission">START</button>
+              <button class="danger" id="stopMission">STOP / DISARM</button>
+            </div>
+
+            <div id="missionMessage" class="notice">
+              Navigation idle. Select a robot and physical goal.
+            </div>
+          </div>
+
+          <div class="control-group full">
+            <h3>Algorithm Selection</h3>
+            <div class="field">
+              <label>Navigation algorithm</label>
+              <input value="A* + Pure Pursuit" disabled>
+            </div>
+            <div class="notice">
+              The current autonomous controller uses the prevalidated A* route.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Emergency Safety</h2>
+          <span class="good">Direct ESP32 DISARM</span>
+        </div>
+        <button class="danger" id="disarmAll" style="width:100%;padding:14px">
+          DISARM ALL ROBOTS
+        </button>
+        <div class="notice danger-notice">
+          Sends DISARM directly from the laptop to all three robots.
+        </div>
+        <div id="disarmResult" class="telemetry-line">
+          No emergency command sent during this session.
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Bounded Motor Test</h2>
+        <div class="notice">
+          Uses the existing protected motor-test API. Requires fresh safety telemetry,
+          confirmed disarmed state and safe battery voltage.
+        </div>
+
+        <div class="field" style="margin-top:12px">
+          <label for="testBot">Robot</label>
+          <select id="testBot">
+            <option value="10">Bot 10</option>
+            <option value="11">Bot 11</option>
+            <option value="12">Bot 12</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="pwmLeft">Left PWM: <span id="pwmLeftValue">0</span></label>
+          <input type="range" id="pwmLeft" min="-80" max="80" value="0">
+        </div>
+
+        <div class="field">
+          <label for="pwmRight">Right PWM: <span id="pwmRightValue">0</span></label>
+          <input type="range" id="pwmRight" min="-80" max="80" value="0">
+        </div>
+
+        <div class="field">
+          <label for="testDuration">Duration</label>
+          <select id="testDuration">
+            <option value="250">250 ms</option>
+            <option value="500">500 ms</option>
+            <option value="1000" selected>1000 ms</option>
+            <option value="1500">1500 ms</option>
+            <option value="2000">2000 ms</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>
+            <input type="checkbox" id="testConstantSpeed" style="width:auto">
+            Constant-speed mode
+          </label>
+        </div>
+
+        <div class="button-row">
+          <button class="primary" id="startTest">Start Test</button>
+          <button class="warning" id="stopTest">Stop Test</button>
+        </div>
+
+        <div class="telemetry-line" id="motorTestStatus" style="margin-top:12px">
+          Motor test: Idle
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>System Information</h2>
+        <div class="telemetry-line">
+          Camera: <span id="sysCamera">Unknown</span><br>
+          Calibration: <span id="sysCalibration">Unknown</span><br>
+          WebSocket: <span id="sysWebsocket">Disconnected</span><br>
+          Robots visible: <span id="sysBots">0 / 3</span><br>
+          Objects visible: <span id="sysObjects">0 / 3</span><br>
+          Motor test: <span id="sysMotorTest">Idle</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Event Log</h2>
+        <div id="eventLog">[SYSTEM] Dashboard loaded.</div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    const ARENA_WIDTH = 600;
+    const ARENA_HEIGHT = 900;
+    const OBJECT_SIZE = 50;
+    const GRID_SIZE = 50;
+
+    const canvas = document.getElementById("arena");
+    const ctx = canvas.getContext("2d");
+
+    const robotColors = {
+      10: "#55aaff",
+      11: "#35d07f",
+      12: "#ffbd59"
+    };
+
+    const objectColors = {
+      40: "#bd91ff",
+      41: "#f472b6",
+      42: "#a78bfa"
+    };
+
+    let latestState = null;
+    let ws = null;
+    let reconnectTimer = null;
+    let navigationRequestPending = false;
+
+    function logEvent(message) {
+      const log = document.getElementById("eventLog");
+      log.textContent += `\n[${new Date().toLocaleTimeString()}] ${message}`;
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function setConnection(connected) {
+      document.getElementById("connectionDot").classList.toggle("online", connected);
+      document.getElementById("connectionText").textContent =
+        connected ? "Connected" : "Disconnected";
+      document.getElementById("sysWebsocket").textContent =
+        connected ? "Connected" : "Disconnected";
+    }
+
+    function formatNumber(value, digits = 1) {
+      const n = Number(value);
+      return Number.isFinite(n) ? n.toFixed(digits) : "--";
+    }
+
+    function ageText(timestamp) {
+      if (!timestamp || timestamp <= 0) return "No data";
+      return `${Math.max(0, Date.now() / 1000 - timestamp).toFixed(2)} s ago`;
+    }
+
+    function normalizeEntities(input, idField, expectedIds) {
+      const result = [];
+
+      if (Array.isArray(input)) {
+        input.forEach((item, index) => {
+          if (item && typeof item === "object") {
+            result.push(normalizeEntity(
+              item, idField, item[idField] ?? item.id ?? expectedIds[index]
+            ));
+          }
+        });
+      } else if (input && typeof input === "object") {
+        Object.entries(input).forEach(([key, item]) => {
+          if (item && typeof item === "object") {
+            result.push(normalizeEntity(item, idField, item[idField] ?? item.id ?? key));
+          } else if (Array.isArray(item) && item.length >= 2) {
+            result.push(normalizeEntity({ x: item[0], y: item[1] }, idField, key));
+          }
+        });
+      }
+
+      expectedIds.forEach(id => {
+        if (!result.some(item => Number(item[idField]) === id)) {
+          result.push({
+            [idField]: id, visible: false, x: null, y: null, theta: 0
+          });
+        }
+      });
+
+      return result.sort((a, b) => Number(a[idField]) - Number(b[idField]));
+    }
+
+    function normalizeEntity(item, idField, id) {
+      const position = item.position || item.pose || item;
+      const x = Number(item.x ?? position.x ?? item.cx ?? item.center_x);
+      const y = Number(item.y ?? position.y ?? item.cy ?? item.center_y);
+      const theta = Number(
+        item.theta ?? item.heading ?? item.angle ?? position.theta ?? 0
+      );
+
+      const explicitlyHidden = item.visible === false || item.detected === false;
+      const coordinatesValid = Number.isFinite(x) && Number.isFinite(y);
+
+      return {
+        ...item,
+        [idField]: Number(id),
+        x, y, theta,
+        visible: !explicitlyHidden && coordinatesValid
+      };
+    }
+
+    function normalizeState(data) {
+      return {
+        bots: normalizeEntities(data.bots, "bot_id", [10, 11, 12]),
+        objects: normalizeEntities(data.objects, "id", [40, 41, 42]),
+        obstacles: normalizeEntities(data.obstacles, "id", []),
+        goals: normalizeEntities(data.goals ?? data.physical_goals, "id", [])
+      };
+    }
+
+    function createRobotCards(bots) {
+      const container = document.getElementById("robotCards");
+      const visibleCount = bots.filter(bot => bot.visible).length;
+
+      document.getElementById("robotCount").textContent =
+        `${visibleCount} / 3 visible`;
+      document.getElementById("sysBots").textContent =
+        `${visibleCount} / 3`;
+
+      container.innerHTML = "";
+
+      [10, 11, 12].forEach(id => {
+        const bot = bots.find(item => Number(item.bot_id) === id);
+        const card = document.createElement("div");
+        card.className = "robot-card";
+
+        if (!bot) {
+          card.innerHTML =
+            `<div class="card-title">Bot ${id}</div><div class="bad">No state received</div>`;
+          container.appendChild(card);
+          return;
+        }
+
+        const voltage = Number(bot.voltage);
+        const voltageValid = Number.isFinite(voltage);
+        const armedText = bot.armed === true ? "ARMED" :
+          bot.armed === false ? "DISARMED" : "UNKNOWN";
+        const cutoffText = bot.low_voltage_cutoff === false ? "CLEAR" :
+          bot.low_voltage_cutoff === true ? "ACTIVE" : "UNKNOWN";
+
+        card.innerHTML = `
+      <div class="card-title">
+        <span><span class="bot-color" style="background:${robotColors[id]}"></span>Bot ${id}</span>
+        <span class="${bot.visible ? "good" : "bad"}">${bot.visible ? "VISIBLE" : "LOST"}</span>
+      </div>
+      <div class="card-line"><span>Position</span><span>${formatNumber(bot.x)}, ${formatNumber(bot.y)} mm</span></div>
+      <div class="card-line"><span>Heading</span><span>${formatNumber(bot.theta * 180 / Math.PI)}°</span></div>
+      <div class="card-line"><span>Battery</span><span class="${voltageValid && voltage > 6.30 ? "good" : "bad"}">${voltageValid ? voltage.toFixed(2) + " V" : "--"}</span></div>
+      <div class="card-line"><span>Safety</span><span class="${bot.armed === false ? "good" : "bad"}">${armedText}</span></div>
+      <div class="card-line"><span>Cutoff</span><span class="${bot.low_voltage_cutoff === false ? "good" : "bad"}">${cutoffText}</span></div>
+      <div class="card-line"><span>Last command</span><span>${bot.last_command || "UNKNOWN"}</span></div>
+      <div class="card-line"><span>Telemetry</span><span>${ageText(bot.last_telem)}</span></div>
+      <div class="card-line"><span>Safety telemetry</span><span>${ageText(bot.last_safety_telem)}</span></div>
+      <div class="card-line"><span>IP</span><span>${bot.ip || "--"}</span></div>
+    `;
+
+        container.appendChild(card);
+      });
+    }
+
+    function createObjectCards(objects) {
+      const container = document.getElementById("objectCards");
+      const visibleCount = objects.filter(obj => obj.visible).length;
+
+      document.getElementById("objectCount").textContent =
+        `${visibleCount} / 3 visible`;
+      document.getElementById("sysObjects").textContent =
+        `${visibleCount} / 3`;
+
+      container.innerHTML = "";
+
+      [40, 41, 42].forEach(id => {
+        const obj = objects.find(item => Number(item.id) === id);
+        const card = document.createElement("div");
+        card.className = "object-card";
+
+        if (!obj) {
+          card.innerHTML =
+            `<div class="card-title">Object ${id}</div><div class="bad">No state received</div>`;
+          container.appendChild(card);
+          return;
+        }
+
+        card.innerHTML = `
+      <div class="card-title">
+        <span>Object ${id}</span>
+        <span class="${obj.visible ? "good" : "bad"}">${obj.visible ? "VISIBLE" : "LOST"}</span>
+      </div>
+      <div class="card-line"><span>Position</span><span>${formatNumber(obj.x)}, ${formatNumber(obj.y)} mm</span></div>
+      <div class="card-line"><span>Orientation</span><span>${formatNumber(obj.theta * 180 / Math.PI)}°</span></div>
+      <div class="card-line"><span>Assigned robot</span><span>${obj.assigned_bot_id ?? "Unassigned"}</span></div>
+      <div class="card-line"><span>Assigned goal</span><span>${obj.assigned_goal_id ?? "Unassigned"}</span></div>
+      <div class="card-line"><span>Last seen</span><span>${ageText(obj.last_seen)}</span></div>
+    `;
+
+        container.appendChild(card);
+      });
+    }
+
+    function drawGrid() {
+      ctx.strokeStyle = "#25354c";
+      ctx.lineWidth = 1;
+
+      for (let x = 0; x <= ARENA_WIDTH; x += GRID_SIZE) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, ARENA_HEIGHT);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y <= ARENA_HEIGHT; y += GRID_SIZE) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(ARENA_WIDTH, y);
+        ctx.stroke();
+      }
+    }
+
+    function inArena(x, y) {
+      return Number.isFinite(x) && Number.isFinite(y) &&
+        x >= 0 && x <= ARENA_WIDTH && y >= 0 && y <= ARENA_HEIGHT;
+    }
+
+    function drawMarker(x, y, color, label) {
+      if (!inArena(x, y)) return;
+
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 12px Arial";
+      ctx.fillText(label, x + 9, y - 8);
+    }
+
+    function drawRobot(bot) {
+      if (!bot.visible) return;
+
+      const x = Number(bot.x), y = Number(bot.y), theta = Number(bot.theta);
+      if (!inArena(x, y)) return;
+
+      const color = robotColors[bot.bot_id] || "#fff";
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Number.isFinite(theta) ? theta : 0);
+
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = color;
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(28, 0);
+      ctx.stroke();
+
+      ctx.restore();
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 14px Arial";
+      ctx.fillText(`BOT ${bot.bot_id}`, x + 21, y + 24);
+    }
+
+    function drawObject(obj) {
+      if (!obj.visible) return;
+
+      const x = Number(obj.x), y = Number(obj.y), theta = Number(obj.theta);
+      if (!inArena(x, y)) return;
+
+      const color = objectColors[obj.id] || "#bd91ff";
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Number.isFinite(theta) ? theta : 0);
+
+      ctx.fillStyle = color;
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+      ctx.fillRect(-OBJECT_SIZE / 2, -OBJECT_SIZE / 2, OBJECT_SIZE, OBJECT_SIZE);
+      ctx.strokeRect(-OBJECT_SIZE / 2, -OBJECT_SIZE / 2, OBJECT_SIZE, OBJECT_SIZE);
+
+      ctx.restore();
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 13px Arial";
+      ctx.fillText(`OBJECT ${obj.id}`, x + 28, y - 20);
+    }
+
+    function drawArena(data, state) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#101b2c";
+      ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
+
+      drawGrid();
+
+      state.obstacles.forEach(item =>
+        drawMarker(Number(item.x), Number(item.y), "#ff5d68", `X${item.id}`)
+      );
+
+      state.goals.forEach(item =>
+        drawMarker(Number(item.x), Number(item.y), "#35d07f", `G${item.id}`)
+      );
+
+      state.objects.forEach(drawObject);
+      state.bots.forEach(drawRobot);
+
+      ctx.strokeStyle = "#8ca1bd";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, ARENA_WIDTH - 3, ARENA_HEIGHT - 3);
+
+      const visibleBots = state.bots.filter(b => b.visible);
+      const visibleObjects = state.objects.filter(o => o.visible);
+      const outsideBots = visibleBots.filter(b => !inArena(b.x, b.y));
+      const outsideObjects = visibleObjects.filter(o => !inArena(o.x, o.y));
+
+      document.getElementById("arenaDiagnostic").textContent =
+        `Bots received: ${state.bots.length} | Visible: ${visibleBots.length} | ` +
+        `Inside arena: ${visibleBots.length - outsideBots.length} | ` +
+        `Outside arena: ${outsideBots.map(b => `Bot ${b.bot_id} (${formatNumber(b.x)}, ${formatNumber(b.y)})`).join("; ") || "None"} | ` +
+        `Objects received: ${state.objects.length} | Visible: ${visibleObjects.length} | ` +
+        `Inside arena: ${visibleObjects.length - outsideObjects.length} | ` +
+        `Outside arena: ${outsideObjects.map(o => `Object ${o.id} (${formatNumber(o.x)}, ${formatNumber(o.y)})`).join("; ") || "None"}`;
+    }
+
+    function updateDashboard(data) {
+      latestState = data;
+      const state = normalizeState(data);
+
+      createRobotCards(state.bots);
+      createObjectCards(state.objects);
+      drawArena(data, state);
+
+      const cameraStatus = data.status || "Unknown";
+      document.getElementById("cameraStatus").textContent = cameraStatus;
+      document.getElementById("arenaStatus").textContent = cameraStatus;
+      document.getElementById("sysCamera").textContent = cameraStatus;
+
+      document.getElementById("cameraStreamStatus").textContent =
+        document.getElementById("cameraFeed").naturalWidth > 0
+          ? "Receiving video" : "Waiting for video";
+
+      document.getElementById("sysCalibration").textContent =
+        data.calibration_ready === true || data.homography_ready === true
+          ? "Ready" : "Not reported";
+
+      const motorTest = data.motor_test || {};
+      const motorStatus = motorTest.status || "Idle";
+
+      document.getElementById("motorTestStatus").textContent =
+        `Motor test: ${motorStatus}` + (motorTest.error ? ` | ${motorTest.error}` : "");
+
+      document.getElementById("sysMotorTest").textContent = motorStatus;
+    }
+
+    function connectWebSocket() {
+      if (ws && (
+        ws.readyState === WebSocket.OPEN ||
+        ws.readyState === WebSocket.CONNECTING
+      )) return;
+
+      const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(`${protocol}//${location.host}/ws`);
+
+      ws.onopen = () => {
+        setConnection(true);
+        logEvent("WebSocket connected.");
+      };
+
+      ws.onmessage = event => {
+        try {
+          const message = JSON.parse(event.data);
+
+          if (message.type === "state") {
+            updateDashboard(message);
+          } else if (message.bots || message.objects) {
+            updateDashboard(message);
+          }
+        } catch (error) {
+          logEvent(`WebSocket data error: ${error.message}`);
+        }
+      };
+
+      ws.onclose = () => {
+        setConnection(false);
+        logEvent("WebSocket disconnected.");
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(connectWebSocket, 2000);
+      };
+
+      ws.onerror = () => setConnection(false);
+    }
+
+    async function postJson(url, body = {}) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+
+      let result = {};
+      try {
+        result = await response.json();
+      } catch (_) {
+        result = {};
+      }
+
+      if (!response.ok) {
+        throw new Error(result.detail || result.message || `HTTP ${response.status}`);
+      }
+
+      return result;
+    }
+
+    // MISSION CONTROL START
+    document.getElementById("startMission").addEventListener("click", async () => {
+      if (navigationRequestPending) return;
+
+      const bot_id = Number(document.getElementById("missionBot").value);
+      const goal_id = Number(document.getElementById("missionGoal").value);
+
+      if (!confirm(
+        `Start autonomous navigation?\n\nBot ${bot_id} → Goal ${goal_id}\n\nThe robot may move immediately.`
+      )) return;
+
+      navigationRequestPending = true;
+
+      const button = document.getElementById("startMission");
+      const message = document.getElementById("missionMessage");
+      const status = document.getElementById("navigationStatus");
+
+      button.disabled = true;
+      status.textContent = "Preparing";
+      message.textContent = "Checking safety and preparing navigation...";
+
+      try {
+        const result = await postJson("/api/navigation/start", { bot_id, goal_id });
+
+        status.textContent = result.status || "Started";
+        message.textContent = result.message || "Navigation started.";
+
+        logEvent(
+          `Navigation request: Bot ${bot_id} → Goal ${goal_id}: ${result.status}`
+        );
+      } catch (error) {
+        status.textContent = "Rejected";
+        message.textContent = `Navigation rejected: ${error.message}`;
+        logEvent(`Navigation rejected: ${error.message}`);
+      } finally {
+        navigationRequestPending = false;
+        button.disabled = false;
+      }
+    });
+
+    // MISSION CONTROL STOP
+    document.getElementById("stopMission").addEventListener("click", async () => {
+      if (!confirm("Stop autonomous navigation and disarm Bot 10?")) return;
+
+      const button = document.getElementById("stopMission");
+      const message = document.getElementById("missionMessage");
+
+      button.disabled = true;
+      message.textContent = "Sending navigation stop command...";
+
+      try {
+        const result = await postJson("/api/navigation/stop");
+
+        document.getElementById("navigationStatus").textContent =
+          result.status || "Stopped";
+
+        message.textContent = result.message || "Navigation stop requested.";
+        logEvent("Navigation stop requested.");
+      } catch (error) {
+        message.textContent = `Stop error: ${error.message}`;
+        logEvent(`Navigation stop error: ${error.message}`);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    // Navigation status polling
+    async function refreshNavigationStatus() {
+      try {
+        const response = await fetch("/api/navigation/status");
+
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const result = await response.json();
+
+        document.getElementById("navigationStatus").textContent =
+          result.status || "Unknown";
+
+        if (!navigationRequestPending) {
+          document.getElementById("missionMessage").textContent =
+            result.message || "Navigation status updated.";
+        }
+
+        const active = result.active === true;
+
+        document.getElementById("startMission").disabled = active || navigationRequestPending;
+        document.getElementById("missionBot").disabled = active;
+        document.getElementById("missionGoal").disabled = active;
+
+      } catch (error) {
+        document.getElementById("navigationStatus").textContent = "Status unavailable";
+      }
+    }
+
+    // EMERGENCY DISARM ALL
+    document.getElementById("disarmAll").addEventListener("click", async () => {
+      const button = document.getElementById("disarmAll");
+      const resultElement = document.getElementById("disarmResult");
+
+      if (!confirm("Send DISARM to all three robots?\n\nThis will stop their motors.")) return;
+
+      button.disabled = true;
+      button.textContent = "SENDING DISARM...";
+      resultElement.className = "telemetry-line";
+      resultElement.textContent = "Sending DISARM commands...";
+
+      try {
+        const result = await postJson("/api/disarm-all");
+        const details = result.results || {};
+        const bots = latestState ? normalizeState(latestState).bots : [];
+        const now = Date.now() / 1000;
+
+        const connectedBots = bots.filter(bot => {
+          const t = Number(bot.last_telem);
+          return t > 0 && now - t <= 3;
+        });
+
+        const successful = connectedBots.filter(
+          bot => details[String(bot.bot_id)] === true
+        );
+
+        const failed = connectedBots.filter(
+          bot => details[String(bot.bot_id)] !== true
+        );
+
+        const disconnected = [10, 11, 12].filter(
+          id => !connectedBots.some(bot => Number(bot.bot_id) === id)
+        );
+
+        if (connectedBots.length === 0) {
+          resultElement.textContent =
+            "No robots are currently connected. DISARM commands were attempted, but no connected robot could be identified.";
+          resultElement.classList.add("warning-result");
+
+        } else if (successful.length === 3 && disconnected.length === 0) {
+          resultElement.textContent =
+            "All 3 robots are connected. DISARM command successfully sent to all 3.";
+          resultElement.classList.add("success-result");
+
+        } else if (successful.length === connectedBots.length && failed.length === 0) {
+          resultElement.textContent =
+            `DISARM successfully sent to ${successful.map(b => `Bot ${b.bot_id}`).join(", ")}.`;
+
+          if (disconnected.length) {
+            resultElement.textContent +=
+              ` Not connected: ${disconnected.map(id => `Bot ${id}`).join(", ")}.`;
+          }
+
+          resultElement.classList.add("success-result");
+
+        } else {
+          resultElement.textContent =
+            `DISARM sent to: ${successful.map(b => `Bot ${b.bot_id}`).join(", ") || "None"}. Transmission failed: ${failed.map(b => `Bot ${b.bot_id}`).join(", ") || "None"}.`;
+
+          if (disconnected.length) {
+            resultElement.textContent +=
+              ` Not connected: ${disconnected.map(id => `Bot ${id}`).join(", ")}.`;
+          }
+
+          resultElement.classList.add("error-result");
+        }
+
+        logEvent(resultElement.textContent);
+
+      } catch (error) {
+        resultElement.textContent = `DISARM request error: ${error.message}`;
+        resultElement.classList.add("error-result");
+        logEvent(`DISARM ERROR: ${error.message}`);
+
+      } finally {
+        button.disabled = false;
+        button.textContent = "DISARM ALL ROBOTS";
+        refreshNavigationStatus();
+      }
+    });
+
+    // MOTOR TEST
+    const pwmLeft = document.getElementById("pwmLeft");
+    const pwmRight = document.getElementById("pwmRight");
+
+    pwmLeft.addEventListener("input", () => {
+      document.getElementById("pwmLeftValue").textContent = pwmLeft.value;
+    });
+
+    pwmRight.addEventListener("input", () => {
+      document.getElementById("pwmRightValue").textContent = pwmRight.value;
+    });
+
+    document.getElementById("startTest").addEventListener("click", async () => {
+      const button = document.getElementById("startTest");
+
+      const payload = {
+        bot_id: Number(document.getElementById("testBot").value),
+        pwm_left: Number(pwmLeft.value),
+        pwm_right: Number(pwmRight.value),
+        duration_ms: Number(document.getElementById("testDuration").value),
+        constant_speed_mode: document.getElementById("testConstantSpeed").checked
+      };
+
+      button.disabled = true;
+
+      try {
+        const result = await postJson("/api/motor-test/start", payload);
+
+        logEvent(
+          `Motor test started: Bot ${payload.bot_id}, L=${payload.pwm_left}, R=${payload.pwm_right}, ${payload.duration_ms} ms`
+        );
+
+        document.getElementById("motorTestStatus").textContent =
+          `Motor test: ${result.status || "Started"} | Bot ${payload.bot_id}`;
+
+      } catch (error) {
+        document.getElementById("motorTestStatus").textContent =
+          `Motor test rejected: ${error.message}`;
+
+        logEvent(`Motor test rejected: ${error.message}`);
+
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    document.getElementById("stopTest").addEventListener("click", async () => {
+      try {
+        const result = await postJson("/api/motor-test/stop");
+
+        document.getElementById("motorTestStatus").textContent =
+          `Motor test: ${result.status || "Stop requested"}`;
+
+        logEvent(`Motor test stop: ${result.status || "requested"}`);
+
+      } catch (error) {
+        document.getElementById("motorTestStatus").textContent =
+          `Motor test stop error: ${error.message}`;
+
+        logEvent(`Motor test stop error: ${error.message}`);
+      }
+    });
+
+    // CAMERA
+    document.getElementById("cameraFeed").addEventListener("load", () => {
+      document.getElementById("cameraStreamStatus").textContent = "Receiving video";
+    });
+
+    document.getElementById("cameraFeed").addEventListener("error", () => {
+      document.getElementById("cameraStreamStatus").textContent = "Video unavailable";
+    });
+
+    // INITIALIZE
+    connectWebSocket();
+    refreshNavigationStatus();
+    setInterval(refreshNavigationStatus, 1000);
+
+    logEvent("Dashboard initialized.");
+  </script>
+
+</body>
+
+</html>
